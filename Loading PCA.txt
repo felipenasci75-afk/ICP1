@@ -1,0 +1,165 @@
+# ============================================
+# Loading Plot PCA - NIR
+# ============================================
+
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+
+from sklearn.preprocessing import StandardScaler
+from sklearn.decomposition import PCA
+
+
+# ============================================
+# 1. Ler CSV
+# ============================================
+
+arquivo = "dados_NIR.csv"
+
+dados = pd.read_csv(arquivo)
+
+
+print("Dimensão dos dados:")
+print(dados.shape)
+
+
+print("\nPrimeiras colunas:")
+print(dados.columns[:10])
+
+
+# ============================================
+# 2. Selecionar somente espectros NIR
+# ============================================
+
+# pega apenas colunas Vxxxx
+colunas_espectro = [
+    coluna for coluna in dados.columns
+    if coluna.startswith("V")
+]
+
+
+print("\nNúmero de variáveis espectrais:")
+print(len(colunas_espectro))
+
+
+X = dados[colunas_espectro].values
+
+
+
+# ============================================
+# 3. Normalização
+# ============================================
+
+scaler = StandardScaler()
+
+X_norm = scaler.fit_transform(X)
+
+
+
+# ============================================
+# 4. PCA
+# ============================================
+
+pca = PCA(n_components=2)
+
+scores = pca.fit_transform(X_norm)
+
+loadings = pca.components_.T
+
+
+print("\nVariância explicada (%):")
+print(
+    pca.explained_variance_ratio_ * 100
+)
+
+
+print("\nVariância acumulada (%):")
+print(
+    sum(pca.explained_variance_ratio_) * 100
+)
+
+
+
+# ============================================
+# 5. Comprimento de onda
+# ============================================
+
+ondas = pd.Series(colunas_espectro)
+
+
+comprimentos_onda = (
+    ondas
+    .str.replace("V", "", regex=False)
+    .astype(float)
+)
+
+
+# converter para nm
+comprimentos_onda = comprimentos_onda / 10
+
+
+
+# ============================================
+# 6. Loading Plot
+# ============================================
+
+plt.figure(figsize=(10,6))
+
+
+plt.plot(
+    comprimentos_onda,
+    loadings[:,0],
+    label="PC1"
+)
+
+
+plt.plot(
+    comprimentos_onda,
+    loadings[:,1],
+    label="PC2"
+)
+
+
+plt.axhline(
+    0,
+    linewidth=1
+)
+
+
+plt.xlabel(
+    "Comprimento de onda (nm)",
+    fontsize=12
+)
+
+
+plt.ylabel(
+    "Loading",
+    fontsize=12
+)
+
+
+plt.title(
+    "Loading Plot PCA - NIR",
+    fontsize=14
+)
+
+
+plt.legend()
+
+plt.grid(
+    linestyle="--",
+    alpha=0.4
+)
+
+
+plt.tight_layout()
+
+
+plt.savefig(
+    "Loading_PCA_NIR.png",
+    dpi=300,
+    bbox_inches="tight"
+)
+
+
+plt.show()
